@@ -1,0 +1,40 @@
+name: Regreso a la app azul
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['App-liga-/index.html', '.github/workflows/regreso.yml']
+permissions:
+  contents: read
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verificar y aislar la página de regreso
+        run: |
+          set -eu
+          test -f App-liga-/index.html
+          grep -Fq 'location.replace("https://jairo-franco-team.github.io/App-liga-/?panel=liga&acceso=presidente")' App-liga-/index.html
+          mkdir -p salida/App-liga-
+          cp App-liga-/index.html salida/App-liga-/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: salida
+  publicar:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: preparar
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 6
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
